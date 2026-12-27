@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<link rel="manifest" href="manifest.json">
+<title>Laundry Daily Weight Report</title>
+<style>
+:root{color-scheme:dark;--bg:#050505;--panel:#111;--text:#f7f7f7;--muted:#aaa;--line:#303030;--accent:#66e0b8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:auto;padding:18px 14px 42px}.head{text-align:center;padding:10px 4px 18px}.head .logo{font-size:32px}.head h1{font-size:23px;margin:5px 0}.head p{margin:0;color:var(--muted);font-size:13px}
+.section{margin:14px 0 22px}.section h2{font-size:23px;margin:0 0 18px}.entry{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:center;margin:12px 0}.entry label{font-weight:700}
+input{width:100%;min-width:0;background:#151515;border:1px solid #444;border-radius:10px;padding:13px 12px;color:#fff;font-size:16px;outline:none}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 2px #66e0b822}
+.hint{font-size:12px;color:var(--muted);margin:-8px 0 12px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{padding:13px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-weight:750;color:#ddd}tfoot td{font-weight:800;border-bottom:0;padding-top:16px}
+.summary h2{font-size:22px;margin:28px 0 12px}.grand{font-size:23px;font-weight:850;text-align:center;margin:25px 0 12px;padding:18px 8px;border:1px solid #365e50;border-radius:15px;background:#10221c}
+.verify{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:20px}.verify h3{margin:0 0 10px}.verify p{margin:8px 0;color:#ddd;font-size:14px;overflow-wrap:anywhere}.muted{color:var(--muted)}
+@media(min-width:600px){main{padding:28px 22px}.entry{grid-template-columns:110px 1fr}table{font-size:16px}}
+</style>
+</head>
+<body><main>
+<header class="head"><div class="logo">🧺</div><h1>Laundry Daily Weight Report</h1><p>Enter AM and PM weights. All totals calculate automatically.</p></header>
+
+<section class="section">
+<h2>🌅 AM LOAD REPORT</h2>
+<p class="hint">Enter one weight or add multiple weights using + (example: 14.8+24.5).</p>
+<div id="amInputs"></div>
+<table><thead><tr><th>Category</th><th>Weight (KG)</th></tr></thead><tbody id="amRows"></tbody><tfoot><tr><td>AM TOTAL</td><td id="amTotal">0.000 KG</td></tr></tfoot></table>
+</section>
+
+<section class="section">
+<h2>🌙 PM LOAD REPORT</h2>
+<p class="hint">Enter one weight or add multiple weights using +.</p>
+<div id="pmInputs"></div>
+<table><thead><tr><th>Category</th><th>Weight (KG)</th></tr></thead><tbody id="pmRows"></tbody><tfoot><tr><td>PM TOTAL</td><td id="pmTotal">0.000 KG</td></tr></tfoot></table>
+</section>
+
+<section class="summary">
+<h2>📊 AM + PM COMBINED REPORT</h2>
+<table><thead><tr><th>Category</th><th>AM (KG)</th><th>PM (KG)</th><th>TOTAL (KG)</th></tr></thead><tbody id="combinedRows"></tbody><tfoot><tr><td>TOTAL</td><td id="combinedAm">0.000</td><td id="combinedPm">0.000</td><td id="combinedTotal">0.000</td></tr></tfoot></table>
+<div class="verify"><h3>Calculation Verification</h3><div id="verification"><p class="muted">Your entered calculations will appear here.</p></div></div>
+<div class="grand">🏆 GRAND TOTAL: <span id="grandTotal">0.000 KG</span></div>
+</section>
+</main>
+<script>
+const cats=["SPA","BED","BATH","UNIFORM","F&B","AMA"];
+const values={am:{},pm:{}};
+function parseExpr(s){
+  if(!s.trim()) return {milli:0,valid:true};
+  const parts=s.split("+").map(x=>x.trim());
+  if(parts.some(x=>x==="" || !/^\d+(\.\d{1,3})?$/.test(x))) return {milli:0,valid:false};
+  const milli=parts.reduce((sum,x)=>{
+    const [whole,frac=""]=x.split(".");
+    return sum+Number(whole)*1000+Number((frac+"000").slice(0,3));
+  },0);
+  return {milli,valid:true};
+}
+function fmtMilli(milli){return (milli/1000).toFixed(3)}
+function makeInputs(period){
+ const host=document.getElementById(period+"Inputs");
+ cats.forEach(c=>{
+  const wrap=document.createElement("div");wrap.className="entry";
+  const label=document.createElement("label");label.textContent=c;
+  const input=document.createElement("input");input.type="text";input.inputMode="decimal";input.autocomplete="off";input.placeholder="e.g. 11.9+8+33.1";input.setAttribute("aria-label",period.toUpperCase()+" "+c+" weight");
+  input.addEventListener("input",()=>{values[period][c]=input.value;render()});
+  wrap.append(label,input);host.append(wrap);values[period][c]="";
+ });
+}
+function render(){
+ let am=0,pm=0,combined=0,verify=[],hasInvalid=false;
+ const amRows=document.getElementById("amRows"),pmRows=document.getElementById("pmRows"),co=document.getElementById("combinedRows");
+ amRows.innerHTML="";pmRows.innerHTML="";co.innerHTML="";
+ cats.forEach(c=>{
+  const a=parseExpr(values.am[c]||""),p=parseExpr(values.pm[c]||"");
+  if(!a.valid||!p.valid) hasInvalid=true;
+  const av=a.milli,pv=p.milli;
+  am+=av;pm+=pv;combined+=av+pv;
+  amRows.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmtMilli(av)}</td></tr>`);
+  pmRows.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmtMilli(pv)}</td></tr>`);
+  co.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmtMilli(av)}</td><td>${fmtMilli(pv)}</td><td>${fmtMilli(av+pv)}</td></tr>`);
+  if((values.am[c]||"").trim()) verify.push(`<p>AM ${c}: ${values.am[c].replace(/</g,"&lt;")} = <b>${fmtMilli(av)} KG</b>${a.valid?"":" — <b style='color:#ff7777'>गलत इनपुट</b>"}</p>`);
+  if((values.pm[c]||"").trim()) verify.push(`<p>PM ${c}: ${values.pm[c].replace(/</g,"&lt;")} = <b>${fmtMilli(pv)} KG</b>${p.valid?"":" — <b style='color:#ff7777'>गलत इनपुट</b>"}</p>`);
+ });
+ document.getElementById("amTotal").textContent=hasInvalid?"इनपुट जाँचें":fmtMilli(am)+" KG";
+ document.getElementById("pmTotal").textContent=hasInvalid?"इनपुट जाँचें":fmtMilli(pm)+" KG";
+ document.getElementById("combinedAm").textContent=hasInvalid?"—":fmtMilli(am);
+ document.getElementById("combinedPm").textContent=hasInvalid?"—":fmtMilli(pm);
+ document.getElementById("combinedTotal").textContent=hasInvalid?"—":fmtMilli(combined);
+ document.getElementById("grandTotal").textContent=hasInvalid?"इनपुट जाँचें":fmtMilli(combined)+" KG";
+ document.getElementById("verification").innerHTML=(verify.length?verify.join(""):'<p class="muted">Your entered calculations will appear here.</p>')+(hasInvalid?'<p style="color:#ff7777;font-weight:700">किसी बॉक्स में गलत फॉर्मेट है। केवल नंबर और + इस्तेमाल करें; हर नंबर में अधिकतम 3 दशमलव अंक रखें। सही करने पर टोटल दिखेगा।</p>':'');
+}
+makeInputs("am");makeInputs("pm");render();
+if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body></html>
