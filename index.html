@@ -2,108 +2,67 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080808">
-<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
 <title>Laundry Daily Weight Report</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{color-scheme:dark;--bg:#050505;--panel:#111;--text:#f7f7f7;--muted:#aaa;--line:#303030;--accent:#66e0b8}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:760px;margin:auto;padding:18px 14px 42px}.head{text-align:center;padding:10px 4px 18px}.head .logo{font-size:32px}.head h1{font-size:23px;margin:5px 0}.head p{margin:0;color:var(--muted);font-size:13px}
-.section{margin:14px 0 22px}.section h2{font-size:23px;margin:0 0 18px}.pastebox{width:100%;min-height:155px;resize:vertical;background:#151515;border:1px solid #555;border-radius:12px;padding:14px;color:#fff;font:16px/1.55 system-ui,sans-serif;outline:none}.pastebox:focus{border-color:var(--accent);box-shadow:0 0 0 2px #66e0b822}.pastehint{font-size:13px;color:var(--muted);margin:0 0 10px}.status{font-size:13px;margin:8px 0;color:var(--muted)}
-.hint{font-size:12px;color:var(--muted);margin:-8px 0 12px}
-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{padding:13px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-weight:750;color:#ddd}tfoot td{font-weight:800;border-bottom:0;padding-top:16px}
-.summary h2{font-size:22px;margin:28px 0 12px}.grand{font-size:23px;font-weight:850;text-align:center;margin:25px 0 12px;padding:18px 8px;border:1px solid #365e50;border-radius:15px;background:#10221c}
-.verify{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:20px}.verify h3{margin:0 0 10px}.verify p{margin:8px 0;color:#ddd;font-size:14px;overflow-wrap:anywhere}.muted{color:var(--muted)}
-@media(min-width:600px){main{padding:28px 22px}table{font-size:16px}}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#e8eefc;font:16px system-ui,Roboto,sans-serif}
+main{max-width:560px;margin:auto;padding:16px 12px 32px}
+h1{font-size:1.3rem;text-align:center;margin:8px 0 18px}
+label{display:block;font-weight:700;color:#7cc4ff;margin:14px 0 6px}
+textarea{width:100%;min-height:190px;resize:vertical;background:#141d30;color:#fff;border:1px solid #2b3a5c;border-radius:14px;padding:12px;font:1.05rem/1.5 ui-monospace,monospace}
+textarea:focus{outline:2px solid #3b9eff}
+#warn{margin-top:14px;background:#3a2b09;border:1px solid #d99a1b;color:#ffdf91;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+#warn ul{margin:6px 0 0;padding-left:18px}
+table{width:100%;border-collapse:collapse;margin-top:18px;background:#141d30;border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{padding:11px 8px;text-align:right;border-bottom:1px solid #25324f}
+th:first-child,td:first-child{text-align:left}
+thead th{background:#1d2a47;color:#7cc4ff}
+td:last-child{font-weight:700}
+tfoot td{font-weight:800;background:#1d2a47;border:0}
+.grand{margin-top:16px;text-align:center;border-radius:16px;padding:16px;background:linear-gradient(135deg,#1565c0,#0a8f7a)}
+.grand b{display:block;font-size:2.4rem}
 </style>
 </head>
-<body><main>
-<header class="head"><div class="logo">🧺</div><h1>Laundry Daily Weight Report</h1><p>Enter AM and PM weights. All totals calculate automatically.</p></header>
-
-<section class="section">
-<h2>🌅 AM LOAD REPORT</h2>
-<p class="pastehint">पूरा AM मैसेज एक ही बार Paste करें। हर कैटेगरी के आगे वजन लिखें।</p>
-<textarea id="amPaste" class="pastebox" placeholder="AM KA HAI&#10;SPA 29.1+11.6&#10;BED 21+28.7+22+37.6&#10;BATH 11.9+8+33.1&#10;UNIFORM 16.5&#10;F&B 10.9&#10;AMA 0"></textarea>
-<div id="amStatus" class="status">AM रिपोर्ट यहाँ Paste करें।</div>
-<table><thead><tr><th>Category</th><th>Weight (KG)</th></tr></thead><tbody id="amRows"></tbody><tfoot><tr><td>AM TOTAL</td><td id="amTotal">0.000 KG</td></tr></tfoot></table>
-</section>
-
-<section class="section">
-<h2>🌙 PM LOAD REPORT</h2>
-<p class="pastehint">पूरा PM मैसेज एक ही बार Paste करें।</p>
-<textarea id="pmPaste" class="pastebox" placeholder="PM KA HAI&#10;SPA 0&#10;BED 36.9+24.4+41&#10;BATH 34+15+39.7+22.3&#10;UNIFORM 16.5&#10;F&B 10.9&#10;AMA 0"></textarea>
-<div id="pmStatus" class="status">PM रिपोर्ट यहाँ Paste करें।</div>
-<table><thead><tr><th>Category</th><th>Weight (KG)</th></tr></thead><tbody id="pmRows"></tbody><tfoot><tr><td>PM TOTAL</td><td id="pmTotal">0.000 KG</td></tr></tfoot></table>
-</section>
-
-<section class="summary">
-<h2>📊 AM + PM COMBINED REPORT</h2>
-<table><thead><tr><th>Category</th><th>AM (KG)</th><th>PM (KG)</th><th>TOTAL (KG)</th></tr></thead><tbody id="combinedRows"></tbody><tfoot><tr><td>TOTAL</td><td id="combinedAm">0.000</td><td id="combinedPm">0.000</td><td id="combinedTotal">0.000</td></tr></tfoot></table>
-<div class="verify"><h3>Calculation Verification</h3><div id="verification"><p class="muted">Your entered calculations will appear here.</p></div></div>
-<div class="grand">🏆 GRAND TOTAL: <span id="grandTotal">0.000 KG</span></div>
-</section>
+<body>
+<main>
+<h1>🧺 Laundry Daily Weight Report</h1>
+<label for="am">AM REPORT</label>
+<textarea id="am" placeholder="Paste AM report here" autocomplete="off" spellcheck="false"></textarea>
+<label for="pm">PM REPORT</label>
+<textarea id="pm" placeholder="Paste PM report here" autocomplete="off" spellcheck="false"></textarea>
+<div id="warn" role="alert" hidden></div>
+<table>
+<thead><tr><th>Category</th><th>AM</th><th>PM</th><th>Total</th></tr></thead>
+<tbody id="rows"></tbody>
+<tfoot id="foot"></tfoot>
+</table>
+<div class="grand">GRAND TOTAL<b id="grand">0.0 kg</b></div>
 </main>
+<script src="parser.js"></script>
 <script>
-const cats=["BATH","BED","SPA","F&B","UNIFORM","AMA"];
-const values={am:{},pm:{}};
-function fmt(m){return (m/1000).toFixed(3)}
-function toMilli(expr){
- const clean=expr.replace(/\s+/g,"");
- if(!/^\d+(?:\.\d{1,3})?(?:\+\d+(?:\.\d{1,3})?)*$/.test(clean)) return null;
- return clean.split("+").reduce((sum,x)=>{const [w,f=""]=x.split(".");return sum+Number(w)*1000+Number((f+"000").slice(0,3));},0);
+const am=document.getElementById('am'),pm=document.getElementById('pm');
+const f=n=>(Math.round(n/10)/10).toFixed(1); // n is in hundredths of a kg
+function update(){
+  const a=parseReport(am.value),p=parseReport(pm.value);
+  let ta=0,tp=0;
+  rows.innerHTML=CATS.map(c=>{ta+=a.totals[c];tp+=p.totals[c];
+    return `<tr><td>${c}</td><td>${f(a.totals[c])}</td><td>${f(p.totals[c])}</td><td>${f(a.totals[c]+p.totals[c])}</td></tr>`}).join('');
+  foot.innerHTML=`<tr><td>TOTAL</td><td>${f(ta)}</td><td>${f(tp)}</td><td>${f(ta+tp)}</td></tr>`;
+  grand.textContent=f(ta+tp)+' kg';
+  const list=[...a.warnings.map(w=>'AM '+w),...p.warnings.map(w=>'PM '+w)];
+  warn.hidden=!list.length;warn.textContent='';
+  if(list.length){warn.append('⚠️ Not added to totals:');const ul=document.createElement('ul');
+    list.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.append(li)});warn.append(ul)}
 }
-function parseReport(text){
- const upper=text.toUpperCase().replace(/Ｆ＆Ｂ/g,"F&B");
- const labels=[...upper.matchAll(/\b(?:UNIFORM|BATH|BED|SPA|AMA|F\s*&\s*B|FNB|F\s+AND\s+B)\b/g)];
- const found={},errors=[];
- if(!labels.length && text.trim()) return {found,errors:["कैटेगरी नहीं मिली। BATH, BED, SPA, F&B या FNB, UNIFORM, AMA लिखें।"]};
- for(let i=0;i<labels.length;i++){
-  const label=labels[i][0].replace(/\s/g,"");
-  const cat=(label==="F&B"||label==="FNB"||label==="FANDB")?"F&B":label;
-  const begin=labels[i].index+labels[i][0].length;
-  const finish=i+1<labels.length?labels[i+1].index:upper.length;
-  let segment=upper.slice(begin,finish).trim();
-  // Accept separators such as :, -, = before the numeric expression.
-  segment=segment.replace(/^[\s:：=\-–—]+/,"");
-  const m=segment.match(/^\d+(?:\.\d{1,3})?(?:\s*\+\s*\d+(?:\.\d{1,3})?)*/);
-  if(!m){errors.push(cat+" का वजन नहीं मिला");continue;}
-  const milli=toMilli(m[0]);
-  const rest=segment.slice(m[0].length).trim();
-  if(milli===null || /[^\s,;.)]/.test(rest)){errors.push(cat+" में वजन/फॉर्मेट जाँचें");continue;}
-  found[cat]=(found[cat]||0)+milli;
- }
- return {found,errors};
-}
-function update(period){
- const parsed=parseReport(document.getElementById(period+"Paste").value);
- values[period]=parsed.found;
- const status=document.getElementById(period+"Status");
- status.textContent=parsed.errors.length?"जाँच जरूरी: "+parsed.errors.join("; "):"रिपोर्ट पढ़ ली गई। कैटेगरी अपने आप जोड़ी गई हैं।";
- status.style.color=parsed.errors.length?"#ff8585":"#80e6bb";
- render(parsed.errors.length>0);
-}
-function render(invalid=false){
- let am=0,pm=0,grand=0;
- const amRows=document.getElementById("amRows"),pmRows=document.getElementById("pmRows"),co=document.getElementById("combinedRows");
- amRows.innerHTML="";pmRows.innerHTML="";co.innerHTML="";
- cats.forEach(c=>{
-  const a=values.am[c]||0,p=values.pm[c]||0;am+=a;pm+=p;grand+=a+p;
-  amRows.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmt(a)}</td></tr>`);
-  pmRows.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmt(p)}</td></tr>`);
-  co.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmt(a)}</td><td>${fmt(p)}</td><td>${fmt(a+p)}</td></tr>`);
- });
- document.getElementById("amTotal").textContent=invalid?"जाँचें":fmt(am)+" KG";
- document.getElementById("pmTotal").textContent=invalid?"जाँचें":fmt(pm)+" KG";
- document.getElementById("combinedAm").textContent=invalid?"—":fmt(am);
- document.getElementById("combinedPm").textContent=invalid?"—":fmt(pm);
- document.getElementById("combinedTotal").textContent=invalid?"—":fmt(grand);
- document.getElementById("grandTotal").textContent=invalid?"इनपुट जाँचें":fmt(grand)+" KG";
- document.getElementById("verification").innerHTML=invalid?'<p style="color:#ff8585">किसी रिपोर्ट में कैटेगरी या वजन का फॉर्मेट जाँचें। गलती ठीक होने तक अंतिम टोटल नहीं दिखेगा।</p>':`<p>AM TOTAL: <b>${fmt(am)} KG</b></p><p>PM TOTAL: <b>${fmt(pm)} KG</b></p><p>AM + PM: <b>${fmt(am)} + ${fmt(pm)} = ${fmt(grand)} KG</b></p>`;
-}
-document.getElementById("amPaste").addEventListener("input",()=>update("am"));
-document.getElementById("pmPaste").addEventListener("input",()=>update("pm"));
-render();
-if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+const rows=document.getElementById('rows'),foot=document.getElementById('foot'),grand=document.getElementById('grand'),warn=document.getElementById('warn');
+am.addEventListener('input',update);pm.addEventListener('input',update);
+addEventListener('pageshow',update);
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
-</body></html>
+</body>
+</html>
