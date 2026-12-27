@@ -10,14 +10,12 @@
 :root{color-scheme:dark;--bg:#050505;--panel:#111;--text:#f7f7f7;--muted:#aaa;--line:#303030;--accent:#66e0b8}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:760px;margin:auto;padding:18px 14px 42px}.head{text-align:center;padding:10px 4px 18px}.head .logo{font-size:32px}.head h1{font-size:23px;margin:5px 0}.head p{margin:0;color:var(--muted);font-size:13px}
-.section{margin:14px 0 22px}.section h2{font-size:23px;margin:0 0 18px}.entry{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:center;margin:12px 0}.entry label{font-weight:700}
-input{width:100%;min-width:0;background:#151515;border:1px solid #444;border-radius:10px;padding:13px 12px;color:#fff;font-size:16px;outline:none}
-input:focus{border-color:var(--accent);box-shadow:0 0 0 2px #66e0b822}
+.section{margin:14px 0 22px}.section h2{font-size:23px;margin:0 0 18px}.pastebox{width:100%;min-height:155px;resize:vertical;background:#151515;border:1px solid #555;border-radius:12px;padding:14px;color:#fff;font:16px/1.55 system-ui,sans-serif;outline:none}.pastebox:focus{border-color:var(--accent);box-shadow:0 0 0 2px #66e0b822}.pastehint{font-size:13px;color:var(--muted);margin:0 0 10px}.status{font-size:13px;margin:8px 0;color:var(--muted)}
 .hint{font-size:12px;color:var(--muted);margin:-8px 0 12px}
 table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{padding:13px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-weight:750;color:#ddd}tfoot td{font-weight:800;border-bottom:0;padding-top:16px}
 .summary h2{font-size:22px;margin:28px 0 12px}.grand{font-size:23px;font-weight:850;text-align:center;margin:25px 0 12px;padding:18px 8px;border:1px solid #365e50;border-radius:15px;background:#10221c}
 .verify{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:20px}.verify h3{margin:0 0 10px}.verify p{margin:8px 0;color:#ddd;font-size:14px;overflow-wrap:anywhere}.muted{color:var(--muted)}
-@media(min-width:600px){main{padding:28px 22px}.entry{grid-template-columns:110px 1fr}table{font-size:16px}}
+@media(min-width:600px){main{padding:28px 22px}table{font-size:16px}}
 </style>
 </head>
 <body><main>
@@ -25,15 +23,17 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{p
 
 <section class="section">
 <h2>🌅 AM LOAD REPORT</h2>
-<p class="hint">Enter one weight or add multiple weights using + (example: 14.8+24.5).</p>
-<div id="amInputs"></div>
+<p class="pastehint">पूरा AM मैसेज एक ही बार Paste करें। हर कैटेगरी के आगे वजन लिखें।</p>
+<textarea id="amPaste" class="pastebox" placeholder="AM KA HAI&#10;SPA 29.1+11.6&#10;BED 21+28.7+22+37.6&#10;BATH 11.9+8+33.1&#10;UNIFORM 16.5&#10;F&B 10.9&#10;AMA 0"></textarea>
+<div id="amStatus" class="status">AM रिपोर्ट यहाँ Paste करें।</div>
 <table><thead><tr><th>Category</th><th>Weight (KG)</th></tr></thead><tbody id="amRows"></tbody><tfoot><tr><td>AM TOTAL</td><td id="amTotal">0.000 KG</td></tr></tfoot></table>
 </section>
 
 <section class="section">
 <h2>🌙 PM LOAD REPORT</h2>
-<p class="hint">Enter one weight or add multiple weights using +.</p>
-<div id="pmInputs"></div>
+<p class="pastehint">पूरा PM मैसेज एक ही बार Paste करें।</p>
+<textarea id="pmPaste" class="pastebox" placeholder="PM KA HAI&#10;SPA 0&#10;BED 36.9+24.4+41&#10;BATH 34+15+39.7+22.3&#10;UNIFORM 16.5&#10;F&B 10.9&#10;AMA 0"></textarea>
+<div id="pmStatus" class="status">PM रिपोर्ट यहाँ Paste करें।</div>
 <table><thead><tr><th>Category</th><th>Weight (KG)</th></tr></thead><tbody id="pmRows"></tbody><tfoot><tr><td>PM TOTAL</td><td id="pmTotal">0.000 KG</td></tr></tfoot></table>
 </section>
 
@@ -45,53 +45,65 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{p
 </section>
 </main>
 <script>
-const cats=["SPA","BED","BATH","UNIFORM","F&B","AMA"];
+const cats=["BATH","BED","SPA","F&B","UNIFORM","AMA"];
 const values={am:{},pm:{}};
-function parseExpr(s){
-  if(!s.trim()) return {milli:0,valid:true};
-  const parts=s.split("+").map(x=>x.trim());
-  if(parts.some(x=>x==="" || !/^\d+(\.\d{1,3})?$/.test(x))) return {milli:0,valid:false};
-  const milli=parts.reduce((sum,x)=>{
-    const [whole,frac=""]=x.split(".");
-    return sum+Number(whole)*1000+Number((frac+"000").slice(0,3));
-  },0);
-  return {milli,valid:true};
+function fmt(m){return (m/1000).toFixed(3)}
+function toMilli(expr){
+ const clean=expr.replace(/\s+/g,"");
+ if(!/^\d+(?:\.\d{1,3})?(?:\+\d+(?:\.\d{1,3})?)*$/.test(clean)) return null;
+ return clean.split("+").reduce((sum,x)=>{const [w,f=""]=x.split(".");return sum+Number(w)*1000+Number((f+"000").slice(0,3));},0);
 }
-function fmtMilli(milli){return (milli/1000).toFixed(3)}
-function makeInputs(period){
- const host=document.getElementById(period+"Inputs");
- cats.forEach(c=>{
-  const wrap=document.createElement("div");wrap.className="entry";
-  const label=document.createElement("label");label.textContent=c;
-  const input=document.createElement("input");input.type="text";input.inputMode="decimal";input.autocomplete="off";input.placeholder="e.g. 11.9+8+33.1";input.setAttribute("aria-label",period.toUpperCase()+" "+c+" weight");
-  input.addEventListener("input",()=>{values[period][c]=input.value;render()});
-  wrap.append(label,input);host.append(wrap);values[period][c]="";
- });
+function parseReport(text){
+ const upper=text.toUpperCase().replace(/Ｆ＆Ｂ/g,"F&B");
+ const labels=[...upper.matchAll(/\b(?:UNIFORM|BATH|BED|SPA|AMA|F\s*&\s*B|FNB|F\s+AND\s+B)\b/g)];
+ const found={},errors=[];
+ if(!labels.length && text.trim()) return {found,errors:["कैटेगरी नहीं मिली। BATH, BED, SPA, F&B या FNB, UNIFORM, AMA लिखें।"]};
+ for(let i=0;i<labels.length;i++){
+  const label=labels[i][0].replace(/\s/g,"");
+  const cat=(label==="F&B"||label==="FNB"||label==="FANDB")?"F&B":label;
+  const begin=labels[i].index+labels[i][0].length;
+  const finish=i+1<labels.length?labels[i+1].index:upper.length;
+  let segment=upper.slice(begin,finish).trim();
+  // Accept separators such as :, -, = before the numeric expression.
+  segment=segment.replace(/^[\s:：=\-–—]+/,"");
+  const m=segment.match(/^\d+(?:\.\d{1,3})?(?:\s*\+\s*\d+(?:\.\d{1,3})?)*/);
+  if(!m){errors.push(cat+" का वजन नहीं मिला");continue;}
+  const milli=toMilli(m[0]);
+  const rest=segment.slice(m[0].length).trim();
+  if(milli===null || /[^\s,;.)]/.test(rest)){errors.push(cat+" में वजन/फॉर्मेट जाँचें");continue;}
+  found[cat]=(found[cat]||0)+milli;
+ }
+ return {found,errors};
 }
-function render(){
- let am=0,pm=0,combined=0,verify=[],hasInvalid=false;
+function update(period){
+ const parsed=parseReport(document.getElementById(period+"Paste").value);
+ values[period]=parsed.found;
+ const status=document.getElementById(period+"Status");
+ status.textContent=parsed.errors.length?"जाँच जरूरी: "+parsed.errors.join("; "):"रिपोर्ट पढ़ ली गई। कैटेगरी अपने आप जोड़ी गई हैं।";
+ status.style.color=parsed.errors.length?"#ff8585":"#80e6bb";
+ render(parsed.errors.length>0);
+}
+function render(invalid=false){
+ let am=0,pm=0,grand=0;
  const amRows=document.getElementById("amRows"),pmRows=document.getElementById("pmRows"),co=document.getElementById("combinedRows");
  amRows.innerHTML="";pmRows.innerHTML="";co.innerHTML="";
  cats.forEach(c=>{
-  const a=parseExpr(values.am[c]||""),p=parseExpr(values.pm[c]||"");
-  if(!a.valid||!p.valid) hasInvalid=true;
-  const av=a.milli,pv=p.milli;
-  am+=av;pm+=pv;combined+=av+pv;
-  amRows.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmtMilli(av)}</td></tr>`);
-  pmRows.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmtMilli(pv)}</td></tr>`);
-  co.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmtMilli(av)}</td><td>${fmtMilli(pv)}</td><td>${fmtMilli(av+pv)}</td></tr>`);
-  if((values.am[c]||"").trim()) verify.push(`<p>AM ${c}: ${values.am[c].replace(/</g,"&lt;")} = <b>${fmtMilli(av)} KG</b>${a.valid?"":" — <b style='color:#ff7777'>गलत इनपुट</b>"}</p>`);
-  if((values.pm[c]||"").trim()) verify.push(`<p>PM ${c}: ${values.pm[c].replace(/</g,"&lt;")} = <b>${fmtMilli(pv)} KG</b>${p.valid?"":" — <b style='color:#ff7777'>गलत इनपुट</b>"}</p>`);
+  const a=values.am[c]||0,p=values.pm[c]||0;am+=a;pm+=p;grand+=a+p;
+  amRows.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmt(a)}</td></tr>`);
+  pmRows.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmt(p)}</td></tr>`);
+  co.insertAdjacentHTML("beforeend",`<tr><td>${c}</td><td>${fmt(a)}</td><td>${fmt(p)}</td><td>${fmt(a+p)}</td></tr>`);
  });
- document.getElementById("amTotal").textContent=hasInvalid?"इनपुट जाँचें":fmtMilli(am)+" KG";
- document.getElementById("pmTotal").textContent=hasInvalid?"इनपुट जाँचें":fmtMilli(pm)+" KG";
- document.getElementById("combinedAm").textContent=hasInvalid?"—":fmtMilli(am);
- document.getElementById("combinedPm").textContent=hasInvalid?"—":fmtMilli(pm);
- document.getElementById("combinedTotal").textContent=hasInvalid?"—":fmtMilli(combined);
- document.getElementById("grandTotal").textContent=hasInvalid?"इनपुट जाँचें":fmtMilli(combined)+" KG";
- document.getElementById("verification").innerHTML=(verify.length?verify.join(""):'<p class="muted">Your entered calculations will appear here.</p>')+(hasInvalid?'<p style="color:#ff7777;font-weight:700">किसी बॉक्स में गलत फॉर्मेट है। केवल नंबर और + इस्तेमाल करें; हर नंबर में अधिकतम 3 दशमलव अंक रखें। सही करने पर टोटल दिखेगा।</p>':'');
+ document.getElementById("amTotal").textContent=invalid?"जाँचें":fmt(am)+" KG";
+ document.getElementById("pmTotal").textContent=invalid?"जाँचें":fmt(pm)+" KG";
+ document.getElementById("combinedAm").textContent=invalid?"—":fmt(am);
+ document.getElementById("combinedPm").textContent=invalid?"—":fmt(pm);
+ document.getElementById("combinedTotal").textContent=invalid?"—":fmt(grand);
+ document.getElementById("grandTotal").textContent=invalid?"इनपुट जाँचें":fmt(grand)+" KG";
+ document.getElementById("verification").innerHTML=invalid?'<p style="color:#ff8585">किसी रिपोर्ट में कैटेगरी या वजन का फॉर्मेट जाँचें। गलती ठीक होने तक अंतिम टोटल नहीं दिखेगा।</p>':`<p>AM TOTAL: <b>${fmt(am)} KG</b></p><p>PM TOTAL: <b>${fmt(pm)} KG</b></p><p>AM + PM: <b>${fmt(am)} + ${fmt(pm)} = ${fmt(grand)} KG</b></p>`;
 }
-makeInputs("am");makeInputs("pm");render();
+document.getElementById("amPaste").addEventListener("input",()=>update("am"));
+document.getElementById("pmPaste").addEventListener("input",()=>update("pm"));
+render();
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script>
 </body></html>
